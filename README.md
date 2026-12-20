@@ -9,7 +9,7 @@ Tournament data from [swumetastats.com](https://swumetastats.com) and [SWU Stats
 | Folder | What's in it |
 |---|---|
 | `site/` | The website (built with Vite) |
-| `pipeline/` | Python code that fetches and cleans tournament data |
+| `pipeline/` | JavaScript code that downloads and summarizes tournament data |
 | `data/` | JSON files the website reads, including hand-edited ones (suspensions, key cards, settings) |
 | `docs/` | Rulings, build phases, open questions |
 | `.github/workflows/` | Automatic jobs GitHub runs for free: test + deploy, nightly data |
@@ -24,15 +24,16 @@ npm run dev
 
 Then open the address it prints (usually http://localhost:5173).
 
-## Run the pipeline tests
+## Update the data by hand
 
-Needs Python 3.12+ (free from python.org).
+GitHub does this every night. To do it on your computer:
 
 ```bash
 cd pipeline
-pip install -r requirements.txt
-pytest
+npm run update
 ```
+
+Then run the tests with `npm test` (in `pipeline/` and in `site/`).
 
 ## Common edits
 

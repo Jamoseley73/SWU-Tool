@@ -1,13 +1,4 @@
 {
-  "_note": "Hand-picked by the owner. One entry per deck (leader + base). Each key card gets a short reason shown on the answer grid.",
-  "decks": [
-    {
-      "_example": "Delete this example once real entries exist.",
-      "leader": "Example Leader",
-      "base": "Example Base",
-      "key_cards": [
-        { "card": "Example Card", "set": "XXX", "reason": "Why this card matters in the matchup." }
-      ]
-    }
-  ]
+  "_note": "Hand-picked by the owner. One entry per archetype, using the deck id shown on its Answer Grids page (e.g. lando-calrissian-blue-30-hp). Each key card gets a short reason shown on the page. You can also just tell Claude the key cards and reasons in chat.",
+  "decks": []
 }

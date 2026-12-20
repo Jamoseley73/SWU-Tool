@@ -13,11 +13,12 @@
 - **Nov 20, 2026:** Switched the active window from Ashes (ASH, post-Cad ban) to Homeworlds (HMW, post-Chimaera ban). 12 HMW events completed at the time.
 - **Nov 20, 2026:** Home page = Deck Check (paste-your-deck). Answer Grids is its own tab. Desktop first, mobile later.
 
+- **Dec 5, 2026:** Icons 2027 adds cards to Premier but is not a new season. Icons events stay inside the HMW window (no split at Nov 20).
+- **Dec 5, 2026:** Minimum sample sizes deferred: no cap for now; revisit later in the season.
+- **Dec 5, 2026:** Answer-grid symbols, using Claude's best judgment (the original definition was unavailable): ✓ = answers it cleanly, ✓* = answers it with a condition (e.g. needs a setup or only in some board states), S = sideboard answer. Can be changed later.
+- **Dec 5, 2026:** Oct 6 GC Last Chance Qualifier stays excluded (pre-ban), but it's already outside the HMW window, so its Melee id isn't needed.
+
 ## Open questions for the owner
 
-1. **Minimum sample sizes**: below how many games/decks should a number be hidden? (Needed for rule 7.)
-2. **Excluded events**: the Melee event id for the Oct 6, 2026 Galactic Championship Last Chance Qualifier. (Less urgent now that the window is HMW-only.)
-3. **Icons 2027 (released Nov 20, 2026)**: does it add cards to the Premier pool? If yes, are events after Nov 20 a different card pool from the first 12 HMW events (rule 6)?
-4. **Answer-grid symbols**: my guess is ✓ = clean answer, ✓* = answer with a condition, S = sideboard only. Please confirm.
 5. **Decklist formats** to accept in Deck Check: currently plain text (`3 Card Name`, with Leader/Base/Deck/Sideboard headers). Which exports do players actually paste (SWUDB, Melee, Karabast, other)?
 6. **Deck legality checks** used in Deck Check — please confirm for Premier: 1 leader, 1 base, at least 50 main-deck cards, at most 10 sideboard cards, at most 3 copies of a card across main deck + sideboard.

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { parseDeck, checkDeck, findSuspended, copiesByCard } from '../src/lib/deck.js';
 
 const suspensions = JSON.parse(readFileSync(new URL('../../data/suspensions.json', import.meta.url))).suspensions;
-const example = readFileSync(new URL('../../data/sample/example_deck.txt', import.meta.url), 'utf8');
+const example = readFileSync(new URL('./fixtures/sample_example_deck.txt', import.meta.url), 'utf8');
 
 test('reads sections, counts and set codes', () => {
   const d = parseDeck('Leader\n1 Some Leader (ABC)\nBase:\nSome Base\nDeck\n3x Card One (ABC)\n2 Card Two\nSideboard (3)\n3 Card Three (XY1)');
@@ -15,6 +15,19 @@ test('reads sections, counts and set codes', () => {
     { count: 2, card: 'Card Two', set: null },
   ]);
   assert.deepEqual(d.sideboard, [{ count: 3, card: 'Card Three', set: 'XY1' }]);
+});
+
+test('skips note lines starting with # or //', () => {
+  const d = parseDeck('# 1st place, Some PQ\n// comment\nDeck\n3 Card One (ABC)');
+  assert.deepEqual(d.main, [{ count: 3, card: 'Card One', set: 'ABC' }]);
+  assert.deepEqual(d.unreadable, []);
+});
+
+test('real example deck from the pipeline is legal and readable', () => {
+  const real = readFileSync(new URL('../../data/example_deck.txt', import.meta.url), 'utf8');
+  const d = parseDeck(real);
+  assert.deepEqual(d.unreadable, []);
+  assert.ok(checkDeck(d).every((c) => c.ok), JSON.stringify(checkDeck(d)));
 });
 
 test('keeps subtitles and parentheses that are not set codes', () => {

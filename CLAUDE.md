@@ -22,12 +22,12 @@ Claude Code reads this file automatically at the start of every session in this 
    - ≥ 2% → may be shown.
    - 0.5–2% → goes on a list for the owner to approve; never auto-shown.
    - < 0.5% → excluded.
-   - Thresholds live in `data/config.json`; logic in `pipeline/swu_pipeline/playability.py`.
+   - Thresholds live in `data/config.json`; logic in `site/src/lib/stats.js` (`classifyPlayability`).
 5. **Premier format only** (Eternal later).
    - Suspensions are data with dates in `data/suspensions.json` (cards can return at set releases).
    - Suspended cards are never shown as answers or key cards.
    - Current window: **Homeworlds (HMW), "post-Chimaera ban"** (the owner's name for the Nov 9, 2026 four-card suspension). Switched from Ashes (ASH) on Nov 20, 2026 with 12 HMW events completed. Never mix in ASH-window events.
-   - Icons 2027 released Nov 20, 2026. Until the owner confirms how it affects the Premier card pool, don't assume.
+   - Icons 2027 (released Nov 20, 2026) adds cards to the Premier pool but does **not** start a new season. Icons-legal events are part of the Homeworlds season (an "Icons meta" nested inside it). Don't split HMW events at Nov 20.
 6. **One set's meta at a time.** Never mix sets. Exclude events played on a different card pool (list in `data/excluded_events.json`). Filter by event, not only by date.
 7. **Show sample sizes and likely ranges** (90% Wilson interval). Hide numbers below minimum sample sizes.
 8. **Card-level win rates must pass a shuffle test** before being shown. They did not pass on ASH data (too few matches).
@@ -50,8 +50,12 @@ See `docs/rulings.md`.
   - `index.html` = home page = **Deck Check** (paste-your-deck tool, the main feature).
   - `answer-grid.html` = **Answer Grids** tab.
   - Shared header/nav/footer in `site/src/layout.js`; logic in `site/src/lib/` with tests in `site/tests/` (`npm test`).
-  - Until real HMW data exists, pages use `data/sample/*.json`: made-up cards, always shown with a "Sample data" banner. Never present sample data as real.
-- `pipeline/` — Python code that fetches and cleans data, writes `data/*.json`. Runs nightly on GitHub Actions.
+  - Pages read real data from `data/meta.json` (whole window) and `data/meta_icons.json` (Icons meta, events from Nov 27). Answer-grid content needs the owner's key cards; until then those panels say so. Never present sample data as real.
+- `pipeline/` — **JavaScript (Node)** code, no Python (decided Dec 19, 2026: one language, runs on this computer). `npm run update` = `fetch` (download raw API data into `pipeline/raw/`, not committed) + `build` (write `data/meta.json`, `data/meta_icons.json`, `data/cards.json`, `data/example_deck.txt`). Tests: `npm test` in `pipeline/`. Runs nightly on GitHub Actions and commits the data.
+  - Events kept: plain Premier constructed (`format === "Premier"` and `fixedFormat`), official, in the window, **16+ players**, not on the exclusion list.
+  - Archetype = leader + swumetastats base group: generic bases (Generic30HP / Force28HP / Splash27HP) split by color, named bases (Data Vault, Lake Country...) by name.
+  - swumetastats `/api/cards` pages are numbered from **0**.
+  - Win rates count draws as games that weren't won; mirror matches are left out of a deck's overall record.
 - `data/` — JSON files the site reads. Hand-edited files (suspensions, key cards, config) live here too.
 - `docs/` — rulings, open questions, build phases.
 - User data (decks, matchup logs) stays in browser storage + export/import file. No accounts.

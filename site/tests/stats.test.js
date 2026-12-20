@@ -25,7 +25,7 @@ test('playability thresholds: 2% shown, 0.5% to 2% review, under 0.5% excluded',
   assert.equal(classifyPlayability(0.49), 'excluded');
 });
 
-const grids = JSON.parse(readFileSync(new URL('../../data/sample/answer_grids.json', import.meta.url)));
+const grids = JSON.parse(readFileSync(new URL('./fixtures/sample_answer_grids.json', import.meta.url)));
 const thresholds = { show_at_or_above: 2.0, approval_at_or_above: 0.5 };
 
 test('answers under 2% never appear', () => {

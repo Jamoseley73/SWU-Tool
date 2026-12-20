@@ -1,9 +1,13 @@
-# Runs the tests, builds the site, and publishes it to GitHub Pages
-# every time something is pushed to the main branch. Free for public repos.
+# Runs the tests, builds the site, and publishes it to GitHub Pages.
+# Runs on every push to main, and after each nightly data update.
 name: Test and deploy
 
 on:
   push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Nightly data"]
+    types: [completed]
     branches: [main]
   workflow_dispatch: {}
 
@@ -17,29 +21,22 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install pipeline test tools
-        run: pip install -r pipeline/requirements.txt
-      - name: Run pipeline tests
-        working-directory: pipeline
-        run: pytest -q
-
   build:
-    needs: test
+    # After a nightly run, only deploy if that run succeeded.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main # pick up the data the nightly run just saved
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Test pipeline
+        working-directory: pipeline
+        run: npm test
       - name: Install, test and build site
         working-directory: site
         run: |

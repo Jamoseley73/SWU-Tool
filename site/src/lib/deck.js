@@ -33,7 +33,7 @@ export function parseDeck(text) {
 
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue; // blank or note line
 
     const header = line.replace(/:$/, '').replace(/\s*\(\d+\)$/, '').toLowerCase();
     if (SECTION_ALIASES[header]) {

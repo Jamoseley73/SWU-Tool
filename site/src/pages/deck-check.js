@@ -1,18 +1,21 @@
 // Home page: paste-your-deck tool.
-import { renderLayout, sampleBanner } from '../layout.js';
-import { h, loadJson, loadText, todayIso, cardLabel, MARKS } from '../lib/dom.js';
-import { parseDeck, checkDeck, findSuspended, copiesByCard } from '../lib/deck.js';
-import { exposureFor, visibleAnswers, hiddenAnswerCounts } from '../lib/exposure.js';
+import { renderLayout } from '../layout.js';
+import { h, loadJson, loadText, todayIso, cardLabel, pct } from '../lib/dom.js';
+import { parseDeck, checkDeck, findSuspended } from '../lib/deck.js';
+import { wilson } from '../lib/stats.js';
+import { findArchetype, nameById, deckName, keyCardsFor } from '../lib/meta.js';
+import { tile, matchupTable, rangeNote, dataNote, scopeToggle, currentScope, setScope, metaFileFor, winRate } from '../components.js';
 
 const DRAFT_KEY = 'swu-deck-check-draft';
 
 const { config, suspensions } = await renderLayout('deck');
-const grids = await loadJson('sample/answer_grids.json');
-if (grids.is_sample) document.getElementById('banner').append(sampleBanner());
+const scope = currentScope();
+const [meta, keyCards] = await Promise.all([loadJson(metaFileFor(scope)), loadJson('key_cards.json')]);
+document.getElementById('scope').replaceChildren(scopeToggle(scope, setScope), dataNote(meta));
+const nameOf = nameById(meta);
 
 const textarea = document.getElementById('decklist');
 const results = document.getElementById('results');
-const thresholds = config.playability_percent;
 
 // Remember an unsent draft in this browser only.
 try {
@@ -31,37 +34,30 @@ document.getElementById('clear').addEventListener('click', () => {
   results.replaceChildren(h('div', { class: 'panel empty-state' }, h('h2', {}, 'Results'), h('p', { class: 'muted' }, 'Cleared.')));
 });
 document.getElementById('example').addEventListener('click', async () => {
-  textarea.value = await loadText('sample/example_deck.txt');
+  textarea.value = await loadText('example_deck.txt');
   textarea.dispatchEvent(new Event('input'));
   analyze();
 });
-
-const deckName = (d) => `${d.leader.card} · ${d.base.card}`;
+if (textarea.value.trim()) analyze();
 
 function analyze() {
   const deck = parseDeck(textarea.value);
-  results.replaceChildren(
-    summaryPanel(deck),
-    suspendedPanel(deck),
-    exposurePanel(deck),
-    answerFinderPanel(deck),
-  );
+  results.replaceChildren(...[summaryPanel(deck), suspendedPanel(deck), archetypePanel(deck), exposurePanel()].filter(Boolean));
 }
 
 function summaryPanel(deck) {
   const checks = checkDeck(deck);
-  const leader = deck.leader[0];
-  const base = deck.base[0];
+  const ok = checks.every((c) => c.ok);
   const n = (list) => list.reduce((s, c) => s + c.count, 0);
   return h(
     'div',
     { class: 'panel' },
-    h('div', { class: 'panel-head' }, h('h2', {}, 'Deck summary'), h('span', { class: `status ${checks.every((c) => c.ok) ? 'ok' : 'bad'}` }, checks.every((c) => c.ok) ? 'Legal' : 'Not legal')),
+    h('div', { class: 'panel-head' }, h('h2', {}, 'Deck summary'), h('span', { class: `status ${ok ? 'ok' : 'bad'}` }, ok ? 'Legal' : 'Not legal')),
     h(
       'div',
       { class: 'summary-grid' },
-      tile('Leader', leader ? cardLabel(leader) : '—'),
-      tile('Base', base ? cardLabel(base) : '—'),
+      tile('Leader', deck.leader[0] ? cardLabel(deck.leader[0]) : '—'),
+      tile('Base', deck.base[0] ? cardLabel(deck.base[0]) : '—'),
       tile('Main deck', n(deck.main)),
       tile('Sideboard', n(deck.sideboard)),
     ),
@@ -70,9 +66,7 @@ function summaryPanel(deck) {
       { class: 'checks' },
       checks.map((c) => h('li', { class: c.ok ? 'ok' : 'bad' }, h('span', { class: 'check-icon' }, c.ok ? '✓' : '✗'), c.label, h('span', { class: 'muted' }, ` · ${c.detail}`))),
     ),
-    deck.unreadable.length
-      ? h('p', { class: 'warn small' }, `Couldn't read ${deck.unreadable.length} line(s): `, deck.unreadable.slice(0, 3).join(' | '))
-      : null,
+    deck.unreadable.length ? h('p', { class: 'warn small' }, `Couldn't read ${deck.unreadable.length} line(s): `, deck.unreadable.slice(0, 3).join(' | ')) : null,
   );
 }
 
@@ -87,109 +81,46 @@ function suspendedPanel(deck) {
   );
 }
 
-function tile(label, value) {
-  return h('div', { class: 'tile' }, h('div', { class: 'tile-label' }, label), h('div', { class: 'tile-value' }, value));
-}
-
-function exposurePanel(deck) {
-  const rows = grids.decks.map((d) => {
-    const exp = exposureFor(d, deck, thresholds);
-    const covered = exp.filter((e) => e.inMain > 0).length;
+function archetypePanel(deck) {
+  const a = findArchetype(deck, meta);
+  if (!a) {
     return h(
-      'tr',
-      {},
-      h('td', {}, h('a', { href: `./answer-grid.html#${d.id}` }, deckName(d))),
-      h('td', { class: 'num' }, `${d.meta_share_pct.toFixed(1)}%`),
-      h('td', { class: 'num' }, `${covered} / ${exp.length}`),
-      h(
-        'td',
-        {},
-        h(
-          'div',
-          { class: 'chips' },
-          exp.map((e) => {
-            const state = e.inMain > 0 ? 'yes' : e.inSide > 0 ? 'side' : 'none';
-            const text = state === 'yes' ? `${e.inMain} in main` : state === 'side' ? 'sideboard only' : 'none in list';
-            const title = e.hits.length ? e.hits.map((x) => `${cardLabel(x)} ${MARKS[x.mark].symbol}`).join('\n') : 'No cards in your list are marked as answers';
-            return h('span', { class: `chip chip-${state}`, title }, h('strong', {}, e.key.card), ` · ${text}`);
-          }),
-        ),
-      ),
-    );
-  });
-  return h(
-    'div',
-    { class: 'panel' },
-    h('div', { class: 'panel-head' }, h('h2', {}, 'Exposure check'), h('span', { class: 'muted small' }, `${config.active_set} · ${config.active_window_label}`)),
-    h('p', { class: 'muted small' }, 'For each top deck: how many of its key cards your list has at least one main-deck answer for. Hover a key card to see which of your cards answer it.'),
-    h(
-      'table',
-      { class: 'table' },
-      h('thead', {}, h('tr', {}, h('th', {}, 'Top deck'), h('th', { class: 'num' }, 'Meta share'), h('th', { class: 'num' }, 'Covered'), h('th', {}, 'Key cards'))),
-      h('tbody', {}, rows),
-    ),
-  );
-}
-
-function answerFinderPanel(deck) {
-  const mine = copiesByCard(deck);
-  const select = h(
-    'select',
-    { id: 'key-select' },
-    grids.decks.map((d) =>
-      h('optgroup', { label: deckName(d) }, d.key_cards.map((k) => h('option', { value: `${d.id}|${k.id}` }, cardLabel(k)))),
-    ),
-  );
-  const body = h('div');
-
-  function render() {
-    const [deckId, keyId] = select.value.split('|');
-    const d = grids.decks.find((x) => x.id === deckId);
-    const k = d.key_cards.find((x) => x.id === keyId);
-    const answers = visibleAnswers(d, thresholds).filter((a) => a.cells[keyId]).sort((a, b) => b.play_pct - a.play_pct);
-    const hidden = hiddenAnswerCounts(d, thresholds);
-    body.replaceChildren(
-      h('p', { class: 'reason' }, h('strong', {}, 'Why it matters: '), k.reason),
-      answers.length
-        ? h(
-            'table',
-            { class: 'table' },
-            h('thead', {}, h('tr', {}, h('th', {}, 'Answer card'), h('th', {}, 'Type'), h('th', { class: 'num' }, '% of decks'), h('th', {}, 'In your list'))),
-            h(
-              'tbody',
-              {},
-              answers.map((a) => {
-                const have = mine.get(a.card.toLowerCase());
-                const m = MARKS[a.cells[keyId]];
-                const where = have ? [have.main ? `Main ×${have.main}` : null, have.sideboard ? `Side ×${have.sideboard}` : null].filter(Boolean).join(', ') : '—';
-                return h(
-                  'tr',
-                  { class: have ? 'have' : '' },
-                  h('td', {}, cardLabel(a)),
-                  h('td', {}, h('span', { class: `mark ${m.cls}`, title: m.label }, m.symbol)),
-                  h('td', { class: 'num' }, `${a.play_pct.toFixed(1)}%`),
-                  h('td', {}, where),
-                );
-              }),
-            ),
-          )
-        : h('p', { class: 'muted' }, 'No answer cards above the playability threshold.'),
-      h(
-        'p',
-        { class: 'muted small' },
-        `Showing answer cards in at least ${thresholds.show_at_or_above}% of decks (main deck or sideboard). `,
-        hidden.needsApproval ? `${hidden.needsApproval} card(s) between ${thresholds.approval_at_or_above}% and ${thresholds.show_at_or_above}% are waiting for review. ` : '',
-        hidden.excluded ? `${hidden.excluded} card(s) under ${thresholds.approval_at_or_above}% are excluded.` : '',
-      ),
+      'div',
+      { class: 'panel' },
+      h('h2', {}, 'Your archetype'),
+      h('p', { class: 'muted' }, deck.leader[0] && deck.base[0]
+        ? `No archetype with at least ${config.min_decks_for_archetype_page} decks in this window matches this leader and base, so there's not enough data to show its numbers.`
+        : 'Add a leader and a base to see how this archetype is doing in the meta.'),
     );
   }
-  select.addEventListener('change', render);
-  render();
-
+  const r = a.record;
+  const [lo, hi] = r.games ? wilson(r.wins, r.games, config.likely_range_confidence) : [0, 0];
   return h(
     'div',
     { class: 'panel' },
-    h('div', { class: 'panel-head' }, h('h2', {}, 'Answer finder'), h('label', { class: 'inline-label' }, 'Key card ', select)),
-    body,
+    h('div', { class: 'panel-head' }, h('h2', {}, `Your archetype: ${deckName(a)}`), h('a', { href: `./answer-grid.html${scope === 'icons' ? '?scope=icons' : ''}#${a.id}`, class: 'small' }, 'Open full page →')),
+    h(
+      'div',
+      { class: 'summary-grid' },
+      tile('Meta share', `${a.meta_share_pct.toFixed(1)}%`, { sub: `${a.decks} decks` }),
+      tile('Top 8s', a.top8s, { sub: `${a.event_wins} event wins` }),
+      tile('Win rate', r.games ? pct(winRate(r), 0) : '—', { sub: r.games ? `${pct(lo, 0)}–${pct(hi, 0)} likely` : '' }),
+      tile('Matches', r.games, { sub: 'mirrors left out' }),
+    ),
+    h('h3', { class: 'sub-head' }, 'Matchups vs. the top decks'),
+    h('div', { class: 'table-scroll tall' }, matchupTable(a.matchups, nameOf, config, { limit: 12 })),
+    rangeNote(config),
+  );
+}
+
+function exposurePanel() {
+  const top = meta.decks.slice(0, 10);
+  const picked = top.filter((d) => keyCardsFor(keyCards, d.id).length).length;
+  return h(
+    'div',
+    { class: 'panel pending' },
+    h('div', { class: 'panel-head' }, h('h2', {}, 'Exposure check & answer finder'), h('span', { class: 'muted small' }, `Key cards picked: ${picked} of ${top.length} top decks`)),
+    h('p', { class: 'muted' }, 'Once key cards are picked for the top decks, this shows which of them your list has answers for, and which playable cards (in at least 2% of decks) answer each one.'),
+    h('p', { class: 'muted small' }, 'Top decks in this window: ', top.map((d) => deckName(d)).join(' · ')),
   );
 }

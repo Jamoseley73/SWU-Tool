@@ -1,30 +1,42 @@
-# Fetches fresh tournament data. For now it only runs when started by hand
-# (Actions tab -> "Nightly data" -> Run workflow). The nightly schedule gets
-# turned on in Phase 2, once cleaning code turns raw data into data/*.json.
+# Every night: download the latest tournament data, rebuild data/*.json,
+# and save the result to the repo. The "Test and deploy" workflow then
+# publishes the site with the new data. Free on GitHub Actions.
 name: Nightly data
 
 on:
-  workflow_dispatch: {}
-  # schedule:
-  #   - cron: "0 9 * * *"   # every day at 09:00 UTC
+  schedule:
+    - cron: "0 9 * * *" # every day at 09:00 UTC
+  workflow_dispatch: {} # or start it by hand: Actions tab -> Nightly data -> Run workflow
 
 permissions:
-  contents: read
+  contents: write # needed to save the updated data files
+
+concurrency:
+  group: nightly-data
+  cancel-in-progress: false
 
 jobs:
-  fetch:
+  update:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.12"
-      - name: Fetch raw data
+          node-version: "24"
+      - name: Test pipeline
         working-directory: pipeline
-        run: python -m swu_pipeline.fetch
-      - name: Keep raw files for inspection
-        uses: actions/upload-artifact@v4
-        with:
-          name: raw-data
-          path: pipeline/raw/
-          retention-days: 7
+        run: npm test
+      - name: Download and rebuild data
+        working-directory: pipeline
+        run: npm run update
+      - name: Save updated data
+        run: |
+          if git diff --quiet -- data; then
+            echo "No data changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Nightly data update"
+          git push
