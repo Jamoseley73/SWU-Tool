@@ -3,44 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Deck Check · SWU Deck Workbench</title>
+    <title>SWU Popularity Database</title>
     <link rel="icon" href="data:," />
-    <link rel="stylesheet" href="./src/style.css" />
+    <!-- The home page is the SWU Popularity Database. This sends visitors straight to it. -->
+    <meta http-equiv="refresh" content="0; url=./popularity/index.html" />
   </head>
   <body>
-    <main class="wrap page" id="app">
-      <div class="page-head">
-        <h1>Deck Check</h1>
-        <p class="muted">Paste a Premier decklist to check legality and suspended cards, see how your archetype is doing in the meta, and which of the top decks' key cards your list has answers for.</p>
-        <div id="scope" class="scope-row"></div>
-      </div>
-
-      <div class="deck-layout">
-        <section class="panel paste-panel">
-          <div class="panel-head">
-            <h2>Your decklist</h2>
-          </div>
-          <textarea id="decklist" spellcheck="false" placeholder="Leader&#10;1 Leader Name (SET)&#10;&#10;Base&#10;1 Base Name (SET)&#10;&#10;Deck&#10;3 Card Name (SET)&#10;...&#10;&#10;Sideboard&#10;2 Card Name (SET)"></textarea>
-          <div class="button-row">
-            <button id="analyze" class="btn primary">Analyze deck</button>
-            <button id="example" class="btn">Load example</button>
-            <button id="clear" class="btn ghost">Clear</button>
-          </div>
-          <p class="muted small">
-            Plain text, one card per line: <code>3 Card Name (SET)</code>. Headers <code>Leader</code>, <code>Base</code>,
-            <code>Deck</code>, <code>Sideboard</code>. Your list stays in your browser; nothing is uploaded.
-          </p>
-        </section>
-
-        <section class="results" id="results">
-          <div class="panel empty-state">
-            <h2>Results</h2>
-            <p class="muted">Paste a list and press <strong>Analyze deck</strong>, or press <strong>Load example</strong> to load a real 1st-place list from the current window.</p>
-          </div>
-        </section>
-      </div>
-    </main>
-
-    <script type="module" src="./src/pages/deck-check.js"></script>
+    <p><a href="./popularity/index.html">Open the SWU Popularity Database</a></p>
   </body>
 </html>

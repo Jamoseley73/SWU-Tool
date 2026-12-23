@@ -1,4 +1,4 @@
-// Page pieces shared by Deck Check and Answer Grids.
+// Page pieces used by Answer Grids.
 import { h, pct, formatDate } from './lib/dom.js';
 import { wilson } from './lib/stats.js';
 

@@ -22,6 +22,13 @@
   const valueOf = (id) => (id in choice ? choice[id] : $(id).value);
   let shown = PAGE;
 
+  // The deck copied from SWUDB, as SwuDeck.readDeck returns it, or null. view is "in", "out" or "all".
+  const DECK_STORE = "swu-popularity-deck";
+  const HOW = "On SWUDB, open your deck, tap Export deck, then Copy Melee.";
+  let deck = null;
+  let deckText = "";
+  let view = "all";
+
   const tally = (items) => {
     const counts = new Map();
     for (const item of items) if (item) counts.set(item, (counts.get(item) || 0) + 1);
@@ -112,13 +119,94 @@
         .map(([name, n]) => tile("base", `base:${name}`, basePic(name), baseLabel(name), plural(n, "list"))).join("")}</div>`);
   }
 
-  function matches(card) {
+  // Every aspect on the deck's leader and base, or "" when we don't know one of them.
+  function deckAspects() {
+    if (!deck?.leader?.key || !deck.base?.key) return "";
+    const has = [...data.leaders[deck.leader.key].aspects, ...data.bases[deck.base.key].aspects];
+    return ASPECTS.filter((aspect) => has.includes(aspect)).join(",");
+  }
+
+  function compareWithDeck() {
+    choice.leader = deck.leader?.key || "";
+    choice.base = deck.base?.key ? `base:${deck.base.key}` : "";
+    choice.aspects = "";
+    choice.wider = "";
+  }
+
+  function compareWithAspects() {
+    choice.leader = "";
+    choice.base = "";
+    choice.aspects = deckAspects();
+    choice.wider = "";
+  }
+
+  function drawDeck() {
+    $("deckbar").hidden = $("removedeck").hidden = !deck;
+    if (!deck) return;
+    for (const button of $("views").children) button.setAttribute("aria-pressed", button.dataset.view === view);
+    const aspects = deckAspects();
+    $("scopes").hidden = !aspects;
+    const byAspect = !choice.leader && !choice.base && choice.aspects === aspects;
+    const byDeck = choice.leader === deck.leader?.key && choice.base === pairedBase();
+    const [first, second] = $("scopes").children;
+    first.textContent = pairedBase() ? "This leader and base" : "This leader";
+    first.setAttribute("aria-pressed", byDeck);
+    second.setAttribute("aria-pressed", byAspect);
+  }
+
+  // The deck's base as a choice, or "" when no list pairs it with the deck's leader.
+  function pairedBase() {
+    const base = deck.base?.key ? `base:${deck.base.key}` : "";
+    return base && SwuStats.filterDecks(data, { leader: deck.leader?.key || "", base, minPlayers: minPlayers() }).length ? base : "";
+  }
+
+  const copiesText = (card) => [card.main && `${card.main} main`, card.side && `${card.side} side`].filter(Boolean).join(", ");
+
+  // Returns true when the text was a deck.
+  function useDeck(text) {
+    const read = SwuDeck.readDeck(text, data);
+    if (!read) return false;
+    deck = read;
+    deckText = text;
+    view = "in";
+    compareWithDeck();
+    $("pastebox").hidden = true;
+    $("paste").value = "";
+    const sum = (part) => deck.cards.reduce((n, card) => n + card[part], 0);
+    const notes = [`Read ${sum("main")} main deck and ${sum("side")} sideboard cards.`];
+    if (deck.json && (!deck.leader?.key || !deck.base?.key || deck.cards.some((card) => card.key === null))) {
+      notes.push("Some card numbers didn't match our data. Copy Melee uses names and matches more cards.");
+    } else {
+      const unknown = [deck.leader, deck.base].filter((card) => card && !card.key).map((card) => card.name.replace(" | ", ", "));
+      if (unknown.length) notes.push(`No Top 8 lists use ${unknown.join(" or ")}.`);
+      else if (deck.leader && deck.base && !pairedBase()) notes.push(`No Top 8 lists pair this leader with ${deck.base.name}, so any base is shown.`);
+    }
+    $("deckstatus").textContent = notes.join(" ");
+    refresh();
+    $("deckbar").scrollIntoView({ block: "start" });
+    return true;
+  }
+
+  function removeDeck() {
+    deck = null;
+    view = "all";
+    $("deckstatus").textContent = HOW;
+  }
+
+  // One row per card in the deck, including the ones that no list here runs.
+  function deckRows(usage) {
+    const used = new Map(usage.map((row) => [row.card, row]));
+    return deck.cards.filter((card) => card.key !== null)
+      .map((card) => used.get(card.key) || { card: card.key, lists: 0, copies: 0, spread: {}, share: 0, average: 0 });
+  }
+
+  // mine is for a card in the deck, which shows even when it is suspended or outside the chosen aspects.
+  function matches(card, mine = false) {
     const words = $("search").value.toLowerCase().split(/\s+/).filter(Boolean);
     const text = `${card.name} ${card.sets.join(" ")} ${card.text}`.toLowerCase();
     const chosen = chosenAspects();
     const cost = $("cost").value;
-    return !card.suspended
-      && SwuStats.cardFits(card, chosen, Boolean(choice.wider))
+    return (mine || (!card.suspended && SwuStats.cardFits(card, chosen, Boolean(choice.wider))))
       && words.every((word) => text.includes(word))
       && (!$("type").value || card.type === $("type").value)
       && (!cost || (cost === "7+" ? card.cost >= 7 : card.cost === +cost));
@@ -135,11 +223,14 @@
 
   function cardTile(row, total) {
     const card = data.cards[row.card];
-    const summary = `${cardLabel(card)}, in ${percent(row.share)} of lists`;
+    const mine = deck?.cards.find((c) => c.key === row.card);
+    const own = mine ? `Yours: ${copiesText(mine)}${card.suspended ? " (suspended)" : ""}` : "";
+    const summary = `${cardLabel(card)}, in ${percent(row.share)} of lists${own ? `. ${own}` : ""}`;
     return `<li><button type="button" data-card="${row.card}" aria-label="${esc(summary)}">
       ${pic(card, cardLabel(card), false)}
-      <span class="cap"><b>${percent(row.share)}</b><strong>${row.average.toFixed(1)} per deck</strong></span>
+      <span class="cap"><b>${percent(row.share)}</b>${row.lists ? `<strong>${row.average.toFixed(1)} per deck</strong>` : ""}</span>
       ${bar(row.share)}<span class="lists">${row.lists} of ${plural(total, "list")}</span>
+      ${own ? `<span class="mine">${own}</span>` : ""}
     </button></li>`;
   }
 
@@ -168,12 +259,18 @@
       ? `Small sample: one list moves a percentage by ${Math.round(100 / decks.length)} points.`
       : "No Top 8 lists match these choices.";
 
-    const rows = SwuStats.cardUsage(decks, section)
-      .filter((row) => row.share >= +$("share").value && matches(data.cards[row.card]))
+    const own = new Set(deck?.cards.map((card) => card.key));
+    const usage = SwuStats.cardUsage(decks, section);
+    const rows = (view === "in" ? deckRows(usage) : view === "out" ? usage.filter((row) => !own.has(row.card)) : usage)
+      .filter((row) => row.share >= +$("share").value && matches(data.cards[row.card], view === "in"))
       .sort((a, b) => SORTS[$("sort").value](a, b) || data.cards[a.card].name.localeCompare(data.cards[b.card].name));
     const chosen = chosenAspects();
     const scope = `${plural(decks.length, "Top 8 list")}${chosen.length ? ` with ${andList(chosen)}` : ""} from ${plural(events, "event")}`;
-    $("count").innerHTML = `<b>${rows.length ? plural(rows.length, "card") : "No cards found"}</b> in ${esc(scope)}`;
+    const what = { in: " from your deck", out: " not in your deck", all: "" }[view];
+    $("count").innerHTML = `<b>${rows.length ? plural(rows.length, view === "all" ? "card" : "different card") + what : "No cards found"}</b>${{ in: ", compared with", out: ", from", all: " in" }[view]} ${esc(scope)}`;
+    const absent = view === "in" ? deck.cards.filter((card) => card.key === null) : [];
+    $("absent").hidden = !absent.length;
+    $("absent").textContent = `${deck?.json ? "Not matched to our data" : "Not in any Top 8 list"}: ${absent.map((card) => `${card.name.replace(" | ", ", ")} (${copiesText(card)})`).join("; ")}.`;
     const active = ["section", "type", "cost", "share", "players"].filter((id) => $(id).selectedIndex > 0).length;
     $("active").textContent = active ? ` (${active} on)` : "";
     $("cards").innerHTML = rows.slice(0, shown).map((row) => cardTile(row, decks.length)).join("");
@@ -190,9 +287,13 @@
     dropEmptyChoices();
     drawChoices();
     drawAspects();
+    drawDeck();
     shown = PAGE;
     render();
-    try { localStorage.setItem(STORE, JSON.stringify(FILTERS.map(valueOf))); } catch { /* storage is optional */ }
+    try { localStorage.setItem(STORE, JSON.stringify(FILTERS.map(valueOf)));
+      if (deck) localStorage.setItem(DECK_STORE, JSON.stringify({ text: deckText, view }));
+      else localStorage.removeItem(DECK_STORE);
+    } catch { /* storage is optional */ }
   }
 
   function start() {
@@ -214,6 +315,17 @@
         if ($(id).selectedIndex < 0) $(id).selectedIndex = 0;
       });
     } catch { /* storage is optional */ }
+    $("deckstatus").textContent = HOW;
+    try {
+      // The deck is kept as text and read again, because card positions change when the data is updated.
+      const saved = JSON.parse(localStorage.getItem(DECK_STORE));
+      deck = saved && SwuDeck.readDeck(saved.text, data);
+      if (deck) {
+        deckText = saved.text;
+        view = ["in", "out", "all"].includes(saved.view) ? saved.view : "in";
+        $("deckstatus").textContent = "Showing the deck you copied last. Copy it again after you change it.";
+      }
+    } catch { /* storage is optional */ }
     refresh();
 
     $("filterbox").open = matchMedia("(min-width: 761px)").matches;
@@ -228,6 +340,33 @@
       choice.leader = "";
       refresh();
       $("aspects").querySelector(`[data-aspect=${aspect}]`).focus();
+    });
+    $("usedeck").addEventListener("click", async () => {
+      let text = "";
+      // Some browsers, and a page opened by double click, don't allow reading what was copied.
+      try { text = await navigator.clipboard.readText(); } catch { /* the paste box covers this */ }
+      if (text && useDeck(text)) return;
+      $("deckstatus").textContent = text ? `What you copied isn't a SWUDB deck. ${HOW}` : HOW;
+      $("pastebox").hidden = false;
+      $("paste").focus();
+    });
+    $("paste").addEventListener("input", () => {
+      const text = $("paste").value;
+      if (text.trim() && !useDeck(text)) $("deckstatus").textContent = `That doesn't look like a SWUDB deck. ${HOW}`;
+    });
+    $("removedeck").addEventListener("click", () => { removeDeck(); refresh(); $("usedeck").focus(); });
+    $("views").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      view = button.dataset.view;
+      refresh();
+    });
+    $("scopes").addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.scope === "deck") compareWithDeck();
+      else compareWithAspects();
+      refresh();
     });
     $("wider").addEventListener("change", () => { choice.wider = $("wider").checked ? "1" : ""; refresh(); });
     $("close").addEventListener("click", () => $("box").close());
@@ -247,6 +386,7 @@
       $("search").value = "";
       for (const id of FILTERS) if ($(id).tagName === "SELECT") $(id).selectedIndex = 0;
       for (const id in choice) choice[id] = "";
+      removeDeck();
       refresh();
     });
   }

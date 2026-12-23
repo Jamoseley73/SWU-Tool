@@ -4,7 +4,7 @@
 - [~] **1. Hello-world deployed** — pushed to Jamoseley73/SWU-Tool; goes live once the repo is public and Pages is on.
 - [ ] **2. Data pipeline + tests** — fetch HMW (post-Chimaera ban) data from swumetastats + SWU Stats, clean, filter by event, write `data/*.json`.
 - [ ] **3. Answer grids for all top decks** — layout shell built with sample data (Answer Grids tab).
-- [ ] **4. Paste-your-deck** — layout shell built on the home page (Deck Check): parser + legality checks are real; exposure/answer finder use sample data.
+- [x] **4. Paste-your-deck** — Deck Check was removed on Dec 23, 2026. The SWU Popularity Database (`data/popularity/`) replaces it.
 - [ ] **5. Matchup log + side plan sheet** — stored in the browser, export/import file.
 - [ ] **6. Launch prep** — methodology page, error-report link, free analytics, credits, mobile layout.
 
@@ -17,8 +17,8 @@
 - **Dec 5, 2026:** Minimum sample sizes deferred: no cap for now; revisit later in the season.
 - **Dec 5, 2026:** Answer-grid symbols, using Claude's best judgment (the original definition was unavailable): ✓ = answers it cleanly, ✓* = answers it with a condition (e.g. needs a setup or only in some board states), S = sideboard answer. Can be changed later.
 - **Dec 5, 2026:** Oct 6 GC Last Chance Qualifier stays excluded (pre-ban), but it's already outside the HMW window, so its Melee id isn't needed.
+- **Dec 23, 2026:** Deck Check removed; the SWU Popularity Database is the home page. Answer Grids stays, with the same blue bar and fonts.
 
 ## Open questions for the owner
 
-5. **Decklist formats** to accept in Deck Check: currently plain text (`3 Card Name`, with Leader/Base/Deck/Sideboard headers). Which exports do players actually paste (SWUDB, Melee, Karabast, other)?
-6. **Deck legality checks** used in Deck Check — please confirm for Premier: 1 leader, 1 base, at least 50 main-deck cards, at most 10 sideboard cards, at most 3 copies of a card across main deck + sideboard.
+No open questions right now.

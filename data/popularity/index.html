@@ -13,11 +13,18 @@
 <header>
   <h1>SWU Popularity Database</h1>
   <p id="scope">Planetary Qualifier Top 8 decks</p>
-  <nav aria-label="Main"><a href="../">Deck Check</a><a href="../answer-grid.html">Answer Grids</a></nav>
+  <nav aria-label="Main"><a href="../answer-grid.html">Answer Grids</a></nav>
 </header>
 
 <div class="page">
   <aside>
+    <section class="group" id="deckbox" aria-labelledby="decktitle">
+      <h2 id="decktitle">Your deck</h2>
+      <button id="usedeck" type="button">Use copied deck</button>
+      <p id="deckstatus" role="status"></p>
+      <label id="pastebox" for="paste" hidden>Paste your deck here<textarea id="paste" rows="3" autocomplete="off" spellcheck="false"></textarea></label>
+      <button id="removedeck" type="button" hidden>Remove deck</button>
+    </section>
     <button id="leader" class="choice" type="button" aria-haspopup="dialog"></button>
     <section class="group" aria-labelledby="ortitle">
       <h2 id="ortitle">OR choose aspects</h2>
@@ -53,6 +60,17 @@
   </aside>
 
   <main>
+    <div id="deckbar" hidden>
+      <div class="switch" id="views" role="group" aria-label="Cards to show">
+        <button type="button" data-view="in">In your deck</button>
+        <button type="button" data-view="out">Not in your deck</button>
+        <button type="button" data-view="all">All cards</button>
+      </div>
+      <div class="switch" id="scopes" role="group" aria-label="Lists to compare with">
+        <button type="button" data-scope="deck">This leader and base</button>
+        <button type="button" data-scope="aspects">Any deck in these aspects</button>
+      </div>
+    </div>
     <div class="find">
       <label for="search">Search<input id="search" type="search" placeholder="Card name, set or text" autocomplete="off"></label>
       <label for="sort">Sort<select id="sort">
@@ -62,6 +80,7 @@
     </div>
     <p id="count" aria-live="polite"></p>
     <p id="small" hidden></p>
+    <p id="absent" hidden></p>
     <ol id="cards"></ol>
     <button id="more" type="button" hidden>Show more</button>
   </main>
@@ -80,6 +99,7 @@
 
 <script src="data/popularity.js"></script>
 <script src="stats.js"></script>
+<script src="deck-import.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -1,14 +1,15 @@
-// Shared header (with tabs), format strip and footer for every page.
+// Header, suspended-cards strip and footer for pages built from site/.
 import { h, loadJson, todayIso, formatDate } from './lib/dom.js';
 import { activeSuspensions } from './lib/deck.js';
 
-const TABS = [
-  { id: 'deck', label: 'Deck Check', href: './' },
+const PAGES = [
+  { id: 'popularity', label: 'Popularity Database', href: './popularity/index.html' },
   { id: 'grids', label: 'Answer Grids', href: './answer-grid.html' },
-  { id: 'popularity', label: 'Popularity', href: './popularity/index.html' },
 ];
 
-export async function renderLayout(activeTab) {
+// The blue bar matches the one on the Popularity Database page (data/popularity/):
+// page title, what the data covers, then links to the other pages.
+export async function renderLayout(pageId) {
   const [config, susp] = await Promise.all([loadJson('config.json'), loadJson('suspensions.json')]);
   const suspended = activeSuspensions(susp.suspensions, todayIso());
 
@@ -17,20 +18,13 @@ export async function renderLayout(activeTab) {
     { class: 'site-header' },
     h(
       'div',
-      { class: 'wrap header-row' },
-      h('a', { class: 'brand', href: './' }, 'SWU Deck Workbench'),
+      { class: 'bar' },
+      h('h1', {}, PAGES.find((p) => p.id === pageId).label),
+      h('p', {}, `Premier decks, ${config.active_set}, ${config.active_window_label}`),
       h(
         'nav',
-        { class: 'tabs', 'aria-label': 'Main' },
-        TABS.map((t) =>
-          h('a', { class: `tab${t.id === activeTab ? ' active' : ''}`, href: t.href, 'aria-current': t.id === activeTab ? 'page' : null }, t.label),
-        ),
-      ),
-      h(
-        'div',
-        { class: 'window' },
-        h('span', { class: 'pill' }, `${config.active_set} · ${config.active_window_label}`),
-        h('span', { class: 'muted small' }, 'Premier'),
+        { 'aria-label': 'Main' },
+        PAGES.filter((p) => p.id !== pageId).map((p) => h('a', { href: p.href }, p.label)),
       ),
     ),
     h(

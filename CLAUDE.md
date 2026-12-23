@@ -47,9 +47,10 @@ See `docs/rulings.md`.
 ## Architecture
 
 - `site/` — static site built with Vite, deployed to GitHub Pages. Desktop first; mobile later.
-  - `index.html` = home page = **Deck Check** (paste-your-deck tool, the main feature).
-  - `answer-grid.html` = **Answer Grids** tab.
-  - Shared header/nav/footer in `site/src/layout.js`; logic in `site/src/lib/` with tests in `site/tests/` (`npm test`).
+  - Home page = **SWU Popularity Database**, plain files in `data/popularity/` (Vite copies them as they are). `site/index.html` only forwards to it.
+  - `answer-grid.html` = **Answer Grids** page. Its colors, fonts and blue bar in `site/src/style.css` match `data/popularity/style.css`; change both together.
+  - Deck Check was removed on Dec 23, 2026: the Popularity Database does its job.
+  - Header/nav/footer for Answer Grids in `site/src/layout.js`; logic in `site/src/lib/` with tests in `site/tests/` (`npm test`).
   - Pages read real data from `data/meta.json` (whole window) and `data/meta_icons.json` (Icons meta, events from Nov 27). Answer-grid content needs the owner's key cards; until then those panels say so. Never present sample data as real.
 - `pipeline/` — **JavaScript (Node)** code, no Python (decided Dec 19, 2026: one language, runs on this computer). `npm run update` = `fetch` (download raw API data into `pipeline/raw/`, not committed) + `build` (write `data/meta.json`, `data/meta_icons.json`, `data/cards.json`, `data/example_deck.txt`). Tests: `npm test` in `pipeline/`. Runs nightly on GitHub Actions and commits the data.
   - Events kept: plain Premier constructed (`format === "Premier"` and `fixedFormat`), official, in the window, **16+ players**, not on the exclusion list.
