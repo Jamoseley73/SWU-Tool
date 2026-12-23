@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SWU Popularity Database</title>
+<meta name="claude:search" content="SWU Popularity Database: a Star Wars: Unlimited card database ranked by play in Top 8 decks at Planetary Qualifiers. Pick a leader or a set of aspects, add a base, then search and filter the cards. A plain sidebar of choices sits beside a grid of card pictures with the share of lists under each.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>SWU Popularity Database</h1>
+  <p id="scope">Planetary Qualifier Top 8 decks</p>
+  <nav aria-label="Main"><a href="../">Deck Check</a><a href="../answer-grid.html">Answer Grids</a></nav>
+</header>
+
+<div class="page">
+  <aside>
+    <button id="leader" class="choice" type="button" aria-haspopup="dialog"></button>
+    <section class="group" aria-labelledby="ortitle">
+      <h2 id="ortitle">OR choose aspects</h2>
+      <div id="aspects"></div>
+      <label id="widerbox" for="wider"><input id="wider" type="checkbox">Include cards that need another aspect</label>
+    </section>
+    <button id="base" class="choice" type="button" aria-haspopup="dialog"></button>
+    <details id="filterbox">
+      <summary>Filters<span id="active"></span></summary>
+      <div id="filters">
+        <label for="section">Played in<select id="section">
+        <option value="main">Main deck</option>
+        <option value="side">Sideboard</option>
+        <option value="both">Main deck or sideboard</option>
+      </select></label>
+        <label for="type">Card type<select id="type"></select></label>
+        <label for="cost">Cost<select id="cost">
+        <option value="">Any</option>
+        <option>0</option><option>1</option><option>2</option><option>3</option><option>4</option>
+        <option>5</option><option>6</option><option value="7+">7 or more</option>
+      </select></label>
+        <label for="share">Played by at least<select id="share">
+        <option value="0">Any share</option><option value="0.1">10% of lists</option><option value="0.25">25% of lists</option>
+        <option value="0.5">50% of lists</option><option value="0.75">75% of lists</option>
+      </select></label>
+        <label for="players">Event size<select id="players">
+        <option value="0">All events</option><option value="16">16 or more players</option>
+        <option value="32">32 or more players</option><option value="64">64 or more players</option>
+      </select></label>
+      </div>
+    </details>
+    <button id="clear" type="button">Clear everything</button>
+  </aside>
+
+  <main>
+    <div class="find">
+      <label for="search">Search<input id="search" type="search" placeholder="Card name, set or text" autocomplete="off"></label>
+      <label for="sort">Sort<select id="sort">
+        <option value="share">Most played</option><option value="average">Most copies</option>
+        <option value="cost">Cost</option><option value="name">Name</option>
+      </select></label>
+    </div>
+    <p id="count" aria-live="polite"></p>
+    <p id="small" hidden></p>
+    <ol id="cards"></ol>
+    <button id="more" type="button" hidden>Show more</button>
+  </main>
+</div>
+
+<dialog id="box" aria-labelledby="boxtitle">
+  <div class="boxhead"><h2 id="boxtitle"></h2><button id="close" type="button">Close</button></div>
+  <div id="boxbody"></div>
+</dialog>
+
+<footer>
+  <p>The percentage is the share of matching lists that run at least one copy. The number per deck is the average copies in lists that run the card. With aspects chosen, matching lists are those whose leader and base cover all of them.</p>
+  <p id="notes"></p>
+  <p>Data and aspect icons: <a href="https://swumetastats.com">swumetastats.com</a>. Card pictures: the official Star Wars: Unlimited card database. Unofficial fan site, not affiliated with Fantasy Flight Games or Lucasfilm.</p>
+</footer>
+
+<script src="data/popularity.js"></script>
+<script src="stats.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

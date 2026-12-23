@@ -1,0 +1,15 @@
+{
+  "format": "Premier",
+  "event_type": "Planetary Qualifier",
+  "window_labels": { "IC27": "Icons 2027 (Homeworlds season)" },
+  "excluded_events": [
+    { "id": 52176, "reason": "Includes a Draft portion, so it is not a pure Premier event" }
+  ],
+  "suspended": [
+    { "name": "Cad Bane | Still Faster Than You", "set": "ASH", "from": "2026-08-31", "to": null },
+    { "name": "Chimaera | A Frightening Reality", "set": "ASH", "from": "2026-11-09", "to": null },
+    { "name": "Koska Reeves | Warrior of Mandalore", "set": "ASH", "from": "2026-11-09", "to": null },
+    { "name": "Neel | The Cutest Boy", "set": "ASH", "from": "2026-11-09", "to": null },
+    { "name": "Aggressive Negotiations", "set": "SEC", "from": "2026-11-09", "to": null }
+  ]
+}

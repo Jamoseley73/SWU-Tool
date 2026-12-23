@@ -5,6 +5,7 @@ import { activeSuspensions } from './lib/deck.js';
 const TABS = [
   { id: 'deck', label: 'Deck Check', href: './' },
   { id: 'grids', label: 'Answer Grids', href: './answer-grid.html' },
+  { id: 'popularity', label: 'Popularity', href: './popularity/index.html' },
 ];
 
 export async function renderLayout(activeTab) {
